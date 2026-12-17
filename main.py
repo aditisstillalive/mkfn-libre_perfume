@@ -45,22 +45,28 @@ def build(fmt):
     angle, ml, total, pct, carrier, _ = fmt
     oil = round(total * pct / 100, 2)
     rest = round(total - oil, 2)
+    # volume check: oils ~0.95 g/ml, ethanol 0.79 g/ml, jojoba 0.86 g/ml; must fit the bottle
+    vol = oil / 0.95 + rest / (0.79 if carrier == "alcohol" else 0.86)
+    if vol > ml * 0.9:
+        raise SystemExit(f"{angle}: {vol:.1f} ml overfills a {ml} ml bottle")
     lines = [f"LIBRE-INSPIRED PERFUME, {ml} ml bottle (original blend, not the Libre formula)",
-             f"Oils {g(oil)} + carrier {g(rest)} = {g(total)} ({pct}% oils)"]
+             f"Skin-safe essential/fragrance oils {g(oil)} + carrier {g(rest)}"
+             f" = {g(total)}, about {vol:.0f} ml ({pct}% oils)"]
     summed = 0.0
     for tier, mats in ACCORD.items():
         parts = [(name, round(oil * p / 100, 2)) for name, p in mats]
-        summed += sum(w for _, w in parts)
-        lines.append(f"{tier}: " + ", ".join(f"{n} {g(w)}" for n, w in parts))
+        sub = sum(w for _, w in parts)
+        summed += sub
+        share = sum(p for _, p in mats)
+        lines.append(f"{tier} {g(sub)} ({share}%): " + ", ".join(f"{n} {g(w)}" for n, w in parts))
     if abs(summed - oil) > 0.005 or abs(oil + rest - total) > 0.005:
         raise SystemExit(f"{angle}: grams do not add up ({summed:.3f} vs {oil})")
     lines += [
         "1. Tare the glass bottle on a 0.01 g scale; drip in base, heart, then top.",
         f"2. Add {g(rest)} {CARRIER[carrier]}."
         + (" Flammable: no flames." if carrier == "alcohol" else ""),
-        "3. Cap, swirl 30 s, label with the date.",
-        "4. Rest 14 days in a dark cupboard, swirling daily.",
-        "SAFETY: patch test first: one spray on the inner forearm, wait 48 h; any redness or itch, do not use.",
+        "3. Cap, swirl 30 s; rest 14 days in a dark cupboard, swirling daily.",
+        "PATCH TEST: one spray on the inner forearm, wait 48 h; any redness or itch, do not use.",
     ]
     return "\n".join(lines)
 
