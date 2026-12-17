@@ -10,10 +10,12 @@ import sys
 
 CAP_CHARS = 800
 
-# Accord, parts of the oil phase (sum 100). Lavender sits in both top and heart, as in Libre.
+# Accord, parts of the oil phase (sum 100). Lavender is listed once, in the heart, so a
+# beginner weighs each oil a single time; every oil stays >= 0.10 g on a 0.01 g scale.
+MIN_OIL_G = 0.10
 ACCORD = {
-    "TOP": [("lavender", 10), ("mandarin", 10), ("blackcurrant bud", 4), ("petitgrain", 6)],
-    "HEART": [("lavender", 12), ("orange blossom", 10), ("jasmine absolute", 8)],
+    "TOP": [("mandarin", 10), ("blackcurrant bud", 5), ("petitgrain", 5)],
+    "HEART": [("lavender", 22), ("orange blossom", 10), ("jasmine absolute", 8)],
     "BASE": [("white musk", 16), ("vanilla absolute", 10), ("cedarwood", 8), ("ambergris accord", 6)],
 }
 
@@ -37,6 +39,9 @@ CARRIER = {
 }
 
 
+CARRIER_NAME = {"alcohol": "perfumer's alcohol", "jojoba": "jojoba oil"}
+
+
 def g(x):
     return f"{x:.2f} g"
 
@@ -50,11 +55,14 @@ def build(fmt):
     if vol > ml * 0.9:
         raise SystemExit(f"{angle}: {vol:.1f} ml overfills a {ml} ml bottle")
     lines = [f"LIBRE-INSPIRED PERFUME, {ml} ml bottle (original blend, not the Libre formula)",
-             f"Skin-safe essential/fragrance oils {g(oil)} + carrier {g(rest)}"
+             f"Skin-safe essential/fragrance oils {g(oil)} + {CARRIER_NAME[carrier]} {g(rest)}"
              f" = {g(total)}, about {vol:.0f} ml ({pct}% oils)"]
     summed = 0.0
     for tier, mats in ACCORD.items():
         parts = [(name, round(oil * p / 100, 2)) for name, p in mats]
+        light = [n for n, w in parts if w < MIN_OIL_G - 1e-9]
+        if light:
+            raise SystemExit(f"{angle}: {light} under {MIN_OIL_G} g, too small to weigh")
         sub = sum(w for _, w in parts)
         summed += sub
         share = sum(p for _, p in mats)
